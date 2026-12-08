@@ -1,0 +1,106 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<%
+  var ACTIONS = {
+    'auth.login': 'Вхід',
+    'auth.login_failed': 'Невдала спроба входу',
+    'auth.logout': 'Вихід',
+    'auth.password_changed': 'Зміна власного пароля',
+    'movie.create': 'Додано фільм',
+    'movie.update': 'Змінено фільм',
+    'movie.delete': 'Видалено фільм',
+    'screening.create': 'Створено сеанс',
+    'screening.update': 'Змінено сеанс',
+    'screening.delete': 'Видалено сеанс',
+    'booking.pay': 'Бронювання оплачено',
+    'booking.cancel': 'Бронювання скасовано',
+    'booking.cancel_by_customer': 'Скасовано глядачем',
+    'booking.auto_cancel': 'Автоскасування неоплачених',
+    'discount.update': 'Змінено знижку',
+    'review.hide': 'Відгук приховано',
+    'review.show': 'Відгук повернуто',
+    'staff.create': 'Додано працівника',
+    'staff.update': 'Змінено працівника',
+  };
+
+  function describe(row) {
+    var d = row.details || {};
+    if (d.title) return d.title + (d.poster && d.poster !== 'kept' ? ' · постер: ' + ({ replaced: 'замінено', removed: 'прибрано', true: 'додано' }[d.poster] || d.poster) : '');
+    if (d.codes) return d.count + ': ' + d.codes.slice(0, 6).join(', ') + (d.codes.length > 6 ? '…' : '');
+    if (row.action === 'discount.update') return d.name + ': ' + d.percent[0] + '% → ' + d.percent[1] + '%' + (d.is_active ? '' : ' (вимкнено)');
+    if (d.code) return d.code;
+    if (d.date) return d.date + (d.time ? ' ' + d.time : '');
+    if (d.email) return d.email + (d.role ? ' · ' + (roleNames[d.role] || d.role) : '');
+    if (row.action === 'staff.update') {
+      return Object.keys(d).map(function (k) {
+        if (k === 'password') return 'скинуто пароль';
+        if (k === 'role') return 'роль: ' + roleNames[d[k][0]] + ' → ' + roleNames[d[k][1]];
+        if (k === 'is_active') return d[k][1] ? 'увімкнено' : 'вимкнено';
+        return k;
+      }).join(', ') || 'без змін';
+    }
+    return '';
+  }
+
+  function pageUrl(p) { return '/admin/audit?' + (userId ? 'user=' + userId + '&' : '') + 'page=' + p; }
+%>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow"><%= fmt.plural(total, ['запис', 'записи', 'записів']) %></p>
+        <h1 class="page-title">Журнал дій</h1>
+      </div>
+    </header>
+
+    <form class="toolbar" method="get" action="/admin/audit">
+      <select name="user" aria-label="Працівник">
+        <option value="">Усі працівники</option>
+        <% members.forEach(function (m) { %>
+          <option value="<%= m.id %>" <%= userId === m.id ? 'selected' : '' %>><%= m.full_name %></option>
+        <% }) %>
+      </select>
+      <button type="submit" class="btn btn-ghost btn-xs">Показати</button>
+    </form>
+
+    <% if (rows.length === 0) { %>
+      <div class="empty"><p>Записів поки немає</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Час</th><th>Працівник</th><th>Дія</th><th>Подробиці</th></tr></thead>
+          <tbody>
+            <% rows.forEach(function (row) { %>
+              <tr class="<%= row.action === 'auth.login_failed' ? 'row-warn' : '' %>">
+                <td class="nowrap muted"><%= fmt.dayMonth(row.created_at) %>, <%= row.created_at.slice(11, 19) %></td>
+                <td class="stack">
+                  <span><%= row.full_name || (row.action.startsWith('booking.') ? (row.action === 'booking.auto_cancel' ? 'Система' : 'Глядач') : '—') %></span>
+                  <% if (row.role) { %><span class="muted small"><%= roleNames[row.role] %></span><% } %>
+                </td>
+                <td class="nowrap"><%= ACTIONS[row.action] || row.action %></td>
+                <td class="muted">
+                  <%= describe(row) %>
+                  <% if (row.entity === 'booking' && row.details && row.details.code) { %>
+                    <a href="/bookings/<%= row.details.code %>" class="link-inline">відкрити</a>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if (pages > 1) { %>
+        <nav class="pager" aria-label="Сторінки">
+          <% if (page > 1) { %><a href="<%= pageUrl(page - 1) %>" class="btn btn-ghost btn-xs">←</a><% } %>
+          <span class="muted small">Сторінка <%= page %> з <%= pages %></span>
+          <% if (page < pages) { %><a href="<%= pageUrl(page + 1) %>" class="btn btn-ghost btn-xs">→</a><% } %>
+        </nav>
+      <% } %>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

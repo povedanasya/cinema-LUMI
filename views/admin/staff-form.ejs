@@ -1,0 +1,68 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<% var isSelf = member && member.id === staff.id; %>
+
+<main class="admin-main">
+  <div class="container narrow">
+    <a href="/admin/staff" class="back-link">← Персонал</a>
+    <header class="admin-head">
+      <h1 class="page-title"><%= member ? member.full_name : 'Новий працівник' %></h1>
+    </header>
+
+    <% if (errors.form) { %><div class="alert alert-error"><%= errors.form %></div><% } %>
+
+    <form method="post" action="<%= member ? '/admin/staff/' + member.id : '/admin/staff' %>" class="form-grid" novalidate autocomplete="off">
+      <div class="field">
+        <label for="full_name">Ім’я та прізвище</label>
+        <input id="full_name" name="full_name" value="<%= values.full_name %>" class="<%= errors.full_name ? 'invalid' : '' %>" required>
+        <% if (errors.full_name) { %><p class="field-error"><%= errors.full_name %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="email">Робоча пошта (логін)</label>
+        <input id="email" name="email" type="email" value="<%= values.email %>" class="<%= errors.email ? 'invalid' : '' %>" required>
+        <% if (errors.email) { %><p class="field-error"><%= errors.email %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="role">Роль</label>
+        <% if (isSelf) { %><input type="hidden" name="role" value="<%= values.role %>"><% } %>
+        <select id="role" <%= isSelf ? 'disabled' : 'name=role' %> class="<%= errors.role ? 'invalid' : '' %>">
+          <% Object.keys(roles).forEach(function (r) { %>
+            <option value="<%= r %>" <%= values.role === r ? 'selected' : '' %>><%= roles[r] %></option>
+          <% }) %>
+        </select>
+        <% if (errors.role) { %><p class="field-error"><%= errors.role %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="password"><%= member ? 'Новий пароль (необов’язково)' : 'Пароль' %></label>
+        <input id="password" name="password" type="password" autocomplete="new-password" class="<%= errors.password ? 'invalid' : '' %>" <%= member ? '' : 'required' %>>
+        <% if (errors.password) { %><p class="field-error"><%= errors.password %></p><% } %>
+        <p class="muted small"><%= member ? 'Після скидання працівник має увійти знову.' : 'Щонайменше 8 символів, літери й цифри.' %></p>
+      </div>
+
+      <% if (member) { %>
+        <div class="field full">
+          <% if (isSelf) { %>
+            <input type="hidden" name="is_active" value="1">
+            <p class="muted small">Власний обліковий запис не можна вимкнути, а роль змінити.</p>
+          <% } else { %>
+            <label class="inline-check">
+              <input type="checkbox" name="is_active" value="1" <%= values.is_active ? 'checked' : '' %>>
+              Обліковий запис активний (вимкнення одразу завершує всі сесії працівника)
+            </label>
+          <% } %>
+        </div>
+      <% } %>
+
+      <div class="form-actions full">
+        <button type="submit" class="btn btn-primary btn-sm"><%= member ? 'Зберегти' : 'Додати працівника' %></button>
+        <a href="/admin/staff" class="btn btn-ghost btn-sm">Скасувати</a>
+      </div>
+    </form>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

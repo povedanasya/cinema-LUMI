@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<%
+  var hallQuery = hallId ? '&hall=' + hallId : '';
+%>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow"><%= fmt.plural(screenings.length, ['сеанс', 'сеанси', 'сеансів']) %></p>
+        <h1 class="page-title"><%= fmt.fullDate(date) %></h1>
+      </div>
+      <% if (can('screenings.edit')) { %><a href="/admin/screenings/new?date=<%= date %><%= hallQuery %>" class="btn btn-primary btn-sm">Новий сеанс</a><% } %>
+    </header>
+
+    <form class="toolbar" method="get" action="/admin/screenings">
+      <a href="/admin/screenings?date=<%= prevDate %><%= hallQuery %>" class="btn btn-ghost btn-xs" aria-label="Попередній день">←</a>
+      <input type="date" name="date" value="<%= date %>" aria-label="Дата">
+      <a href="/admin/screenings?date=<%= nextDate %><%= hallQuery %>" class="btn btn-ghost btn-xs" aria-label="Наступний день">→</a>
+      <select name="hall" aria-label="Зал">
+        <option value="">Усі зали</option>
+        <% halls.forEach(function (h) { %>
+          <option value="<%= h.id %>" <%= hallId === h.id ? 'selected' : '' %>><%= h.name %></option>
+        <% }) %>
+      </select>
+      <button type="submit" class="btn btn-ghost btn-xs">Показати</button>
+    </form>
+
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <%- include('partials/screenings-table', { screenings: screenings }) %>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

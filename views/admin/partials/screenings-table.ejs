@@ -1,0 +1,42 @@
+<% if (screenings.length === 0) { %>
+  <div class="empty"><p>Сеансів немає</p></div>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Час</th>
+          <th>Фільм</th>
+          <th>Зал</th>
+          <th>Формат</th>
+          <th class="num">Ціна</th>
+          <th>Заповненість</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% screenings.forEach(function (s) {
+             var fill = s.capacity ? Math.round(100 * s.sold / s.capacity) : 0;
+             var past = s.starts_at < fmt.nowString();
+        %>
+          <tr class="<%= past ? 'is-past' : '' %>">
+            <td class="nowrap"><strong><%= fmt.time(s.starts_at) %></strong> <span class="muted">– <%= s.ends_time %></span></td>
+            <td><a href="/movies/<%= s.movie_id %>"><%= s.title %></a></td>
+            <td class="nowrap"><%= s.hall_name %></td>
+            <td><%= s.format %></td>
+            <td class="num nowrap"><%= fmt.price(s.base_price) %></td>
+            <td>
+              <div class="fill">
+                <div class="occupancy-bar"><span style="width: <%= fill %>%"></span></div>
+                <span class="small muted nowrap"><%= s.sold %> / <%= s.capacity %></span>
+              </div>
+            </td>
+            <td class="actions">
+              <% if (can('screenings.edit')) { %><a href="/admin/screenings/<%= s.id %>/edit" class="btn btn-ghost btn-xs">Змінити</a><% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

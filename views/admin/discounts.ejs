@@ -1,0 +1,71 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<%
+  var RULES = {
+    morning: 'Діє на всі квитки сеансу, що починається раніше за вказану годину.',
+    group: 'Діє на всі квитки бронювання від указаної кількості місць.',
+    student: 'Глядач указує кількість студентських квитків під час бронювання; посвідчення перевіряють у касі.',
+  };
+%>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow">Тарифи</p>
+        <h1 class="page-title">Знижки</h1>
+        <p class="muted small">Знижки не сумуються: для кожного квитка застосовується найбільша з доступних. Зміни діють для нових бронювань.</p>
+      </div>
+    </header>
+
+    <div class="discount-grid">
+      <% discounts.forEach(function (d) {
+           var v = editing === d.code && values ? Object.assign({}, d, values) : d;
+           var e = editing === d.code ? errors : {};
+      %>
+        <form method="post" action="/admin/discounts/<%= d.code %>" class="report-card discount-card <%= v.is_active ? '' : 'is-off' %>" novalidate>
+          <header class="report-head">
+            <div>
+              <h2 class="report-title"><%= d.name %></h2>
+              <p class="muted small"><%= RULES[d.rule_type] %></p>
+            </div>
+          </header>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="percent-<%= d.code %>">Знижка, %</label>
+              <input id="percent-<%= d.code %>" name="percent" type="number" min="1" max="99" step="0.5" value="<%= v.percent %>" class="<%= e.percent ? 'invalid' : '' %>">
+              <% if (e.percent) { %><p class="field-error"><%= e.percent %></p><% } %>
+            </div>
+            <% if (d.rule_type === 'morning') { %>
+              <div class="field">
+                <label for="hour-<%= d.code %>">Сеанси до (година)</label>
+                <input id="hour-<%= d.code %>" name="max_start_hour" type="number" min="1" max="23" value="<%= v.max_start_hour %>" class="<%= e.max_start_hour ? 'invalid' : '' %>">
+                <% if (e.max_start_hour) { %><p class="field-error"><%= e.max_start_hour %></p><% } %>
+              </div>
+            <% } else if (d.rule_type === 'group') { %>
+              <div class="field">
+                <label for="seats-<%= d.code %>">Від скількох місць</label>
+                <input id="seats-<%= d.code %>" name="min_seats" type="number" min="2" max="8" value="<%= v.min_seats %>" class="<%= e.min_seats ? 'invalid' : '' %>">
+                <% if (e.min_seats) { %><p class="field-error"><%= e.min_seats %></p><% } %>
+              </div>
+            <% } %>
+            <div class="field full">
+              <label for="desc-<%= d.code %>">Опис для глядачів</label>
+              <input id="desc-<%= d.code %>" name="description" value="<%= v.description %>" maxlength="200" class="<%= e.description ? 'invalid' : '' %>">
+              <% if (e.description) { %><p class="field-error"><%= e.description %></p><% } %>
+            </div>
+          </div>
+
+          <div class="discount-foot">
+            <label class="inline-check"><input type="checkbox" name="is_active" value="1" <%= v.is_active ? 'checked' : '' %>> Діє</label>
+            <button type="submit" class="btn btn-ghost btn-xs">Зберегти</button>
+          </div>
+        </form>
+      <% }) %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

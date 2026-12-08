@@ -1,0 +1,29 @@
+{
+  "name": "html-template-server",
+  "version": "1.0.0",
+  "description": "Серверний застосунок для динамічної генерації HTML-сторінок (шаблонізація) на Node.js + Express + EJS",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon",
+    "db:init": "node db/init.js"
+  },
+  "keywords": [
+    "express",
+    "ejs",
+    "templating",
+    "ssr"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1168.0",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

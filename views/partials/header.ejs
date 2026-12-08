@@ -1,0 +1,19 @@
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="logo" aria-label="<%= appName %> — на головну">
+      <span class="logo-dot" aria-hidden="true"></span><%= appName %>
+    </a>
+    <nav class="nav">
+      <a href="/" class="<%= currentPath === '/' ? 'active' : '' %>">Головна</a>
+      <a href="/movies" class="<%= currentPath.startsWith('/movies') || currentPath.startsWith('/screenings') ? 'active' : '' %>">Афіша</a>
+      <% if (locals.customer) { %>
+        <a href="/account" class="nav-account <%= currentPath.startsWith('/account') ? 'active' : '' %>">
+          <span class="viewer-avatar" aria-hidden="true"><%= customer.full_name.trim().charAt(0) %></span><%= customer.full_name.split(' ')[0] %>
+        </a>
+      <% } else { %>
+        <a href="/bookings" class="<%= currentPath.startsWith('/bookings') ? 'active' : '' %>">Моє бронювання</a>
+        <a href="/account/login" class="nav-login <%= currentPath.startsWith('/account') ? 'active' : '' %>">Увійти</a>
+      <% } %>
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,178 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="page">
+  <div class="container">
+    <a href="/movies" class="back-link">← Афіша</a>
+
+    <article class="movie-detail">
+      <%- include('../partials/poster', { movie: movie, size: 'lg' }) %>
+
+      <div class="movie-info">
+        <p class="genre-line"><%= movie.genres.split(', ').join(' · ') %></p>
+        <h1 class="page-title"><%= movie.title %></h1>
+        <% if (movie.original_title) { %><p class="original-title"><%= movie.original_title %></p><% } %>
+        <% if (ratings.count) { %>
+          <a href="#reviews" class="rating-badge" aria-label="Середня оцінка <%= ratings.average %> з 5">
+            <span class="star" aria-hidden="true">★</span> <strong><%= fmt.percent(ratings.average).replace('%', '') %></strong>
+            <span class="muted"><%= fmt.plural(ratings.count, ['оцінка', 'оцінки', 'оцінок']) %></span>
+          </a>
+        <% } %>
+        <p class="description"><%= movie.description %></p>
+
+        <dl class="facts">
+          <div><dt>Режисер</dt><dd><%= movie.director %></dd></div>
+          <div><dt>Рік</dt><dd><%= movie.release_year %></dd></div>
+          <div><dt>Тривалість</dt><dd><%= fmt.duration(movie.duration_min) %></dd></div>
+          <div><dt>Вік</dt><dd><%= movie.age_rating %></dd></div>
+        </dl>
+      </div>
+    </article>
+
+    <section class="schedule">
+      <div class="section-head">
+        <span class="section-index">01</span>
+        <h2 class="section-title">Розклад</h2>
+      </div>
+
+      <% if (schedule.length === 0) { %>
+        <div class="empty"><p>Найближчим часом сеансів немає</p></div>
+      <% } %>
+
+      <% schedule.forEach(function (day) {
+           var label = fmt.dayLabel(day.date);
+           var isNear = label === 'Сьогодні' || label === 'Завтра';
+      %>
+        <div class="schedule-day">
+          <h3>
+            <%= isNear ? label : label.split(', ')[0] %>
+            <span><%= fmt.shortDate(day.date) %></span>
+          </h3>
+
+          <div class="sessions">
+            <% day.screenings.forEach(function (s) {
+                 var fill = s.sold / s.capacity;
+                 var level = s.free === 0 ? 'full' : fill > 0.8 ? 'high' : 'low';
+                 var closed = fmt.minutesUntil(s.starts_at) <= closeMinutes;
+                 var isMorning = morning && Number(s.starts_at.slice(11, 13)) < morning.max_start_hour;
+            %>
+              <a href="/screenings/<%= s.id %>" class="session <%= s.free === 0 || closed ? 'sold-out' : '' %>">
+                <div class="session-top">
+                  <span class="session-time"><%= fmt.time(s.starts_at) %></span>
+                  <span class="format"><%= s.format %></span>
+                </div>
+                <div class="session-meta">
+                  <%= s.hall_name %> · від <%= fmt.price(s.base_price) %>
+                  <% if (isMorning) { %><small class="discount-tag">−<%= fmt.percent(morning.percent) %></small><% } %>
+                </div>
+                <div class="occupancy occupancy-<%= level %>">
+                  <div class="occupancy-bar"><span style="width: <%= Math.round(fill * 100) %>%"></span></div>
+                  <%= closed ? 'Онлайн-продаж закрито' : s.free === 0 ? 'Місць немає' : 'Вільно ' + s.free + ' з ' + s.capacity %>
+                </div>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+    </section>
+
+    <section class="reviews" id="reviews">
+      <div class="section-head">
+        <span class="section-index">02</span>
+        <h2 class="section-title">Відгуки глядачів</h2>
+      </div>
+
+      <% if (reviewSaved) { %>
+        <div class="alert alert-success"><%= reviewSaved === 'updated' ? 'Вашу оцінку оновлено.' : 'Дякуємо! Вашу оцінку збережено.' %></div>
+      <% } %>
+
+      <div class="reviews-layout">
+        <div>
+          <% if (ratings.count) { %>
+            <div class="rating-summary">
+              <p class="rating-big"><%= fmt.percent(ratings.average).replace('%', '') %><span>/5</span></p>
+              <p class="muted small"><%= fmt.plural(ratings.count, ['оцінка', 'оцінки', 'оцінок']) %></p>
+              <ul class="rating-bars">
+                <% [5, 4, 3, 2, 1].forEach(function (star) {
+                     var n = ratings.distribution[star];
+                %>
+                  <li>
+                    <span><%= star %> ★</span>
+                    <span class="meter"><span style="width: <%= ratings.count ? Math.round(100 * n / ratings.count) : 0 %>%"></span></span>
+                    <span class="muted"><%= n %></span>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+          <% } else { %>
+            <p class="muted">Оцінок поки немає. Будьте першими!</p>
+          <% } %>
+
+          <% if (reviews.length) { %>
+            <ul class="review-list">
+              <% reviews.forEach(function (r) { %>
+                <li>
+                  <div class="review-head">
+                    <span class="stars" aria-label="Оцінка <%= r.rating %> з 5"><%= '★'.repeat(r.rating) %><span class="stars-off"><%= '★'.repeat(5 - r.rating) %></span></span>
+                    <span class="muted small"><%= r.author %> · <%= fmt.shortDate(r.date) %></span>
+                  </div>
+                  <p><%= r.comment %></p>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </div>
+
+        <form method="post" action="/movies/<%= movie.id %>/reviews#review" class="review-form" id="review" novalidate>
+          <h3><%= mine ? 'Ваша оцінка' : 'Оцінити фільм' %></h3>
+          <% if (customer && eligible) { %>
+            <p class="muted small">Ви дивилися цей фільм <%= fmt.shortDate(eligible.starts_at) %>.<%= mine ? ' Можна змінити оцінку чи відгук.' : '' %></p>
+          <% } else if (customer) { %>
+            <p class="muted small">Оцінку можна поставити після сеансу за оплаченим квитком. Якщо бронювали без кабінету — вкажіть код і пошту.</p>
+          <% } else { %>
+            <p class="muted small">Оцінку можна поставити після сеансу за оплаченим бронюванням. Повторна оцінка замінить попередню.
+              <a href="/account/login?next=/movies/<%= movie.id %>%23review" class="link-inline">Увійдіть</a>, щоб не вводити код.</p>
+          <% } %>
+          <% if (reviewErrors.form) { %><div class="alert alert-error"><%= reviewErrors.form %></div><% } %>
+
+          <fieldset class="star-input <%= reviewErrors.rating ? 'invalid' : '' %>">
+            <legend>Ваша оцінка</legend>
+            <div class="star-row">
+              <% [5, 4, 3, 2, 1].forEach(function (n) { %>
+                <input type="radio" id="star-<%= n %>" name="rating" value="<%= n %>" <%= review.rating === n ? 'checked' : '' %>>
+                <label for="star-<%= n %>" title="<%= n %> з 5">★</label>
+              <% }) %>
+            </div>
+            <% if (reviewErrors.rating) { %><p class="field-error"><%= reviewErrors.rating %></p><% } %>
+          </fieldset>
+
+          <div class="field">
+            <label for="review-comment">Відгук <span class="muted">(необов’язково)</span></label>
+            <textarea id="review-comment" name="comment" rows="3" maxlength="1000" class="<%= reviewErrors.comment ? 'invalid' : '' %>"><%= review.comment %></textarea>
+            <% if (reviewErrors.comment) { %><p class="field-error"><%= reviewErrors.comment %></p><% } %>
+          </div>
+
+          <% if (!(customer && eligible)) { %>
+          <div class="form-grid">
+            <div class="field">
+              <label for="review-code">Код бронювання</label>
+              <input id="review-code" name="code" value="<%= review.code %>" placeholder="LM-XXXXXX" maxlength="9"
+                     autocomplete="off" class="<%= reviewErrors.code ? 'invalid' : '' %>">
+              <% if (reviewErrors.code) { %><p class="field-error"><%= reviewErrors.code %></p><% } %>
+            </div>
+            <div class="field">
+              <label for="review-email">Пошта бронювання</label>
+              <input id="review-email" name="email" type="email" value="<%= review.email %>" autocomplete="email"
+                     class="<%= reviewErrors.email ? 'invalid' : '' %>">
+              <% if (reviewErrors.email) { %><p class="field-error"><%= reviewErrors.email %></p><% } %>
+            </div>
+          </div>
+          <% } %>
+          <button type="submit" class="btn btn-primary btn-sm"><%= mine ? 'Оновити оцінку' : 'Надіслати оцінку' %></button>
+        </form>
+      </div>
+    </section>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

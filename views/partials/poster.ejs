@@ -1,0 +1,16 @@
+<% var sizeClass = 'poster-' + (typeof size !== 'undefined' ? size : 'md'); %>
+<% if (movie.poster_key) { %>
+  <div class="poster poster-img <%= sizeClass %>">
+    <img src="/media/posters/<%= movie.poster_key %>" alt="Постер фільму «<%= movie.title %>»"
+         loading="lazy" decoding="async" width="260" height="390">
+    <span class="age-badge"><%= movie.age_rating %></span>
+  </div>
+<% } else { %>
+  <% var p = fmt.poster(movie.id); %>
+  <div class="poster <%= sizeClass %> poster-v<%= p.variant %>"
+       style="--orb-x: <%= p.orbX %>%; --orb-y: <%= p.orbY %>%">
+    <span class="poster-no">№ <%= fmt.pad2(movie.id) %></span>
+    <span class="age-badge"><%= movie.age_rating %></span>
+    <span class="poster-title"><%= movie.title %></span>
+  </div>
+<% } %>

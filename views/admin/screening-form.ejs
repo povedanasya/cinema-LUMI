@@ -1,0 +1,90 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<%
+  var locked = screening && screening.bookings > 0;
+%>
+
+<main class="admin-main">
+  <div class="container narrow">
+    <a href="/admin/screenings?date=<%= values.date %>" class="back-link">← Сеанси</a>
+    <header class="admin-head">
+      <h1 class="page-title"><%= screening ? 'Редагування сеансу' : 'Новий сеанс' %></h1>
+    </header>
+
+    <% if (errors.form) { %><div class="alert alert-error"><%= errors.form %></div><% } %>
+    <% if (locked) { %>
+      <p class="muted small form-note">На цей сеанс є бронювання (<%= screening.bookings %>), тому зал змінити не можна, а видалити сеанс — неможливо.</p>
+    <% } %>
+
+    <form method="post" action="<%= screening ? '/admin/screenings/' + screening.id : '/admin/screenings' %>" class="form-grid" novalidate>
+      <div class="field full">
+        <label for="movie_id">Фільм</label>
+        <select id="movie_id" name="movie_id" class="<%= errors.movie_id ? 'invalid' : '' %>">
+          <option value="">— оберіть —</option>
+          <% movies.forEach(function (m) { %>
+            <option value="<%= m.id %>" <%= values.movie_id === m.id ? 'selected' : '' %>><%= m.title %> · <%= fmt.duration(m.duration_min) %></option>
+          <% }) %>
+        </select>
+        <% if (errors.movie_id) { %><p class="field-error"><%= errors.movie_id %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="hall_id">Зал</label>
+        <% if (locked) { %>
+          <input type="hidden" name="hall_id" value="<%= screening.hall_id %>">
+        <% } %>
+        <select id="hall_id" <%= locked ? 'disabled' : 'name=hall_id' %> class="<%= errors.hall_id ? 'invalid' : '' %>">
+          <option value="">— оберіть —</option>
+          <% halls.forEach(function (h) { %>
+            <option value="<%= h.id %>" <%= values.hall_id === h.id ? 'selected' : '' %>><%= h.name %> · <%= h.seats %> місць</option>
+          <% }) %>
+        </select>
+        <% if (errors.hall_id) { %><p class="field-error"><%= errors.hall_id %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="format">Формат</label>
+        <select id="format" name="format" class="<%= errors.format ? 'invalid' : '' %>">
+          <% formats.forEach(function (f) { %>
+            <option value="<%= f %>" <%= values.format === f ? 'selected' : '' %>><%= f %></option>
+          <% }) %>
+        </select>
+        <% if (errors.format) { %><p class="field-error"><%= errors.format %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="date">Дата</label>
+        <input id="date" name="date" type="date" value="<%= values.date %>" class="<%= errors.date ? 'invalid' : '' %>" required>
+        <% if (errors.date) { %><p class="field-error"><%= errors.date %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="time">Початок</label>
+        <input id="time" name="time" type="time" step="300" value="<%= values.time %>" class="<%= errors.time ? 'invalid' : '' %>" required>
+        <% if (errors.time) { %><p class="field-error"><%= errors.time %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="base_price">Базова ціна, ₴</label>
+        <input id="base_price" name="base_price" type="number" min="1" max="10000" step="1" value="<%= values.base_price ?? '' %>" class="<%= errors.base_price ? 'invalid' : '' %>" required>
+        <% if (errors.base_price) { %><p class="field-error"><%= errors.base_price %></p><% } %>
+        <p class="muted small">VIP-місця — ×1.5 від базової ціни.</p>
+      </div>
+
+      <div class="form-actions full">
+        <button type="submit" class="btn btn-primary btn-sm"><%= screening ? 'Зберегти' : 'Створити сеанс' %></button>
+        <a href="/admin/screenings?date=<%= values.date %>" class="btn btn-ghost btn-sm">Скасувати</a>
+      </div>
+    </form>
+
+    <% if (screening && !locked) { %>
+      <form method="post" action="/admin/screenings/<%= screening.id %>/delete" class="danger-zone"
+            onsubmit="return confirm('Видалити цей сеанс?')">
+        <button type="submit" class="btn btn-danger btn-xs">Видалити сеанс</button>
+      </form>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

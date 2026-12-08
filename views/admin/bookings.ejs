@@ -1,0 +1,94 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<%
+  var statusLabels = { booked: 'Заброньовано', paid: 'Оплачено', cancelled: 'Скасовано' };
+  var currentUrl = currentPath + (q || status || page > 1
+    ? '?' + [q ? 'q=' + encodeURIComponent(q) : '', status ? 'status=' + status : '', page > 1 ? 'page=' + page : ''].filter(Boolean).join('&')
+    : '');
+  function pageUrl(p) {
+    return '/admin/bookings?' + [q ? 'q=' + encodeURIComponent(q) : '', status ? 'status=' + status : '', 'page=' + p].filter(Boolean).join('&');
+  }
+%>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow"><%= total %> знайдено</p>
+        <h1 class="page-title">Бронювання</h1>
+      </div>
+    </header>
+
+    <form class="toolbar" method="get" action="/admin/bookings">
+      <input type="search" name="q" value="<%= q %>" placeholder="Код, пошта або ім’я" aria-label="Пошук">
+      <select name="status" aria-label="Статус">
+        <option value="">Усі статуси</option>
+        <% Object.keys(statusLabels).forEach(function (s) { %>
+          <option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= statusLabels[s] %></option>
+        <% }) %>
+      </select>
+      <button type="submit" class="btn btn-ghost btn-xs">Знайти</button>
+      <% if (q || status) { %><a href="/admin/bookings" class="nav-link-quiet">Скинути</a><% } %>
+    </form>
+
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <% if (rows.length === 0) { %>
+      <div class="empty"><p>Нічого не знайдено</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Код</th>
+              <th>Глядач</th>
+              <th>Сеанс</th>
+              <th class="num">Місць</th>
+              <th class="num">Сума</th>
+              <th>Статус</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach(function (b) { %>
+              <tr>
+                <td class="nowrap"><a href="/bookings/<%= b.code %>" class="code"><%= b.code %></a></td>
+                <td class="stack"><span><%= b.full_name %></span><span class="muted small"><%= b.email %></span></td>
+                <td class="stack"><span><%= b.title %></span><span class="muted small"><%= fmt.shortDate(b.starts_at) %>, <%= fmt.time(b.starts_at) %> · <%= b.hall_name %></span></td>
+                <td class="num"><%= b.seats %></td>
+                <td class="num nowrap"><%= fmt.price(b.total) %></td>
+                <td><span class="status status-<%= b.status %>"><%= statusLabels[b.status] %></span></td>
+                <td class="actions">
+                  <% if (b.status === 'booked') { %>
+                    <form method="post" action="/admin/bookings/<%= b.id %>/pay">
+                      <input type="hidden" name="back" value="<%= currentUrl %>">
+                      <button type="submit" class="btn btn-ghost btn-xs">Оплачено</button>
+                    </form>
+                  <% } %>
+                  <% if (b.status !== 'cancelled') { %>
+                    <form method="post" action="/admin/bookings/<%= b.id %>/cancel"
+                          onsubmit="return confirm('Скасувати бронювання <%= b.code %>? Місця стануть вільними.')">
+                      <input type="hidden" name="back" value="<%= currentUrl %>">
+                      <button type="submit" class="btn btn-danger btn-xs">Скасувати</button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if (pages > 1) { %>
+        <nav class="pager" aria-label="Сторінки">
+          <% if (page > 1) { %><a href="<%= pageUrl(page - 1) %>" class="btn btn-ghost btn-xs">←</a><% } %>
+          <span class="muted small">Сторінка <%= page %> з <%= pages %></span>
+          <% if (page < pages) { %><a href="<%= pageUrl(page + 1) %>" class="btn btn-ghost btn-xs">→</a><% } %>
+        </nav>
+      <% } %>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

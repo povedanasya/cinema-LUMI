@@ -1,0 +1,150 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<%
+  var movie = { id: screening.movie_id, title: screening.title, age_rating: screening.age_rating, poster_key: screening.poster_key };
+  var freeCount = 0;
+  rows.forEach(function (r) { r.seats.forEach(function (s) { if (!s.taken) freeCount++; }); });
+%>
+
+<main class="page">
+  <div class="container">
+    <a href="/movies/<%= screening.movie_id %>" class="back-link">← До фільму</a>
+
+    <header class="screening-head">
+      <%- include('../partials/poster', { movie: movie, size: 'sm' }) %>
+      <div>
+        <h1 class="page-title"><%= screening.title %></h1>
+        <p class="screening-when">
+          <strong><%= fmt.dayLabel(screening.starts_at) %>, <%= fmt.shortDate(screening.starts_at) %> · <%= fmt.time(screening.starts_at) %></strong>
+          <span><%= screening.hall_name %></span>
+          <span><%= fmt.duration(screening.duration_min) %></span>
+          <span class="format"><%= screening.format %></span>
+        </p>
+      </div>
+    </header>
+
+    <% if (errors.form) { %>
+      <div class="alert alert-error"><%= errors.form %></div>
+    <% } %>
+
+    <% if (isClosed) { %>
+      <div class="empty">
+        <% if (isPast) { %>
+          <p>Цей сеанс уже розпочався</p>
+        <% } else { %>
+          <p>Онлайн-бронювання закрито</p>
+          <span class="muted">Воно закривається за <%= closeMinutes %> хвилин до початку. Вільні місця ще можна придбати в касі.</span>
+        <% } %>
+        <div class="empty-actions"><a href="/movies/<%= screening.movie_id %>" class="btn btn-ghost">Обрати інший сеанс</a></div>
+      </div>
+    <% } else { %>
+      <form class="booking-layout" method="post" action="/screenings/<%= screening.id %>/book" id="booking-form" novalidate
+            data-starts-at="<%= screening.starts_at %>"
+            data-discounts="<%= JSON.stringify(discounts.map(function (d) { return { code: d.code, rule_type: d.rule_type, name: d.name, percent: d.percent, max_start_hour: d.max_start_hour, min_seats: d.min_seats, is_active: true }; })) %>">
+        <section class="hall-panel" aria-label="Схема залу">
+          <div class="hall-scroll">
+            <div class="hall">
+              <div class="screen">Екран</div>
+
+              <% rows.forEach(function (r) { %>
+                <div class="hall-row">
+                  <span class="row-label"><%= r.row %></span>
+                  <div class="row-seats">
+                    <% r.seats.forEach(function (seat) {
+                         var checked = !seat.taken && values.seats.includes(seat.id);
+                    %>
+                      <label class="seat seat-<%= seat.seat_type %> <%= seat.taken ? 'seat-taken' : '' %>"
+                             title="Ряд <%= r.row %>, місце <%= seat.seat_num %><%= seat.taken ? ' · зайняте' : ' · ' + fmt.price(seat.price) %>">
+                        <input type="checkbox" name="seats" value="<%= seat.id %>"
+                               data-row="<%= r.row %>" data-seat="<%= seat.seat_num %>" data-price="<%= seat.price %>"
+                               <%= checked ? 'checked' : '' %> <%= seat.taken ? 'disabled' : '' %>>
+                        <span><%= seat.seat_num %></span>
+                      </label>
+                    <% }) %>
+                  </div>
+                  <span class="row-label"><%= r.row %></span>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+
+          <ul class="legend">
+            <% prices.forEach(function (p) { %>
+              <li><span class="seat-dot seat-dot-<%= p.code %>"></span><%= p.name %> · <%= fmt.price(p.price) %></li>
+            <% }) %>
+            <li><span class="seat-dot seat-dot-selected"></span>Обране</li>
+            <li><span class="seat-dot seat-dot-taken"></span>Зайняте</li>
+          </ul>
+          <p class="muted small center">Вільних місць: <%= freeCount %></p>
+        </section>
+
+        <aside class="order-panel">
+          <h2>Ваші місця</h2>
+
+          <div class="order-summary" id="order-summary">
+            <p class="muted small" data-empty>Оберіть місця на схемі залу — до <%= maxSeats %> за раз.</p>
+            <ul class="order-seats" data-list></ul>
+            <div class="order-total" data-total hidden>
+              <span>Разом</span><strong data-total-value></strong>
+            </div>
+          </div>
+          <% if (errors.seats) { %><p class="field-error"><%= errors.seats %></p><% } %>
+
+          <% var studentDiscount = discounts.find(function (d) { return d.rule_type === 'student'; }); %>
+          <% if (studentDiscount) { %>
+            <div class="field field-inline">
+              <label for="students">Із них студентських квитків <span class="muted">−<%= fmt.percent(studentDiscount.percent) %></span></label>
+              <input id="students" name="students" type="number" min="0" max="<%= maxSeats %>" step="1"
+                     value="<%= values.students %>" class="<%= errors.students ? 'invalid' : '' %>">
+              <% if (errors.students) { %><p class="field-error"><%= errors.students %></p><% } %>
+            </div>
+          <% } %>
+
+          <% if (discounts.length) { %>
+            <details class="discounts-info">
+              <summary>Знижки</summary>
+              <ul>
+                <% discounts.forEach(function (d) { %>
+                  <li><strong><%= d.name %> −<%= fmt.percent(d.percent) %></strong> · <%= d.condition %><br><span class="muted small"><%= d.description %></span></li>
+                <% }) %>
+              </ul>
+              <p class="muted small">Знижки не сумуються: для кожного квитка діє найбільша.</p>
+            </details>
+          <% } %>
+
+          <div class="field">
+            <label for="fullName">Ім’я та прізвище</label>
+            <input id="fullName" name="fullName" value="<%= values.fullName %>" autocomplete="name"
+                   class="<%= errors.fullName ? 'invalid' : '' %>" required>
+            <% if (errors.fullName) { %><p class="field-error"><%= errors.fullName %></p><% } %>
+          </div>
+
+          <div class="field">
+            <label for="email">Електронна пошта</label>
+            <input id="email" name="email" type="email" value="<%= values.email %>" autocomplete="email"
+                   class="<%= errors.email ? 'invalid' : '' %>" <%= customer ? 'readonly' : '' %> required>
+            <% if (customer) { %><p class="muted small">Бронювання з’явиться у вашому кабінеті.</p><% } %>
+            <% if (errors.email) { %><p class="field-error"><%= errors.email %></p><% } %>
+          </div>
+
+          <div class="field">
+            <label for="phone">Телефон — необов’язково</label>
+            <input id="phone" name="phone" type="tel" value="<%= values.phone ?? '' %>" autocomplete="tel"
+                   placeholder="+380" class="<%= errors.phone ? 'invalid' : '' %>">
+            <% if (errors.phone) { %><p class="field-error"><%= errors.phone %></p><% } %>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Забронювати</button>
+          <% if (!customer) { %>
+            <p class="muted small"><a href="/account/login?next=/screenings/<%= screening.id %>" class="link-inline">Увійдіть</a>, щоб бронювання зберігалися в кабінеті.</p>
+          <% } %>
+          <p class="muted small">Оплатіть у касі не пізніше ніж за <%= closeMinutes %> хвилин до початку сеансу, інакше бронювання скасується автоматично.</p>
+        </aside>
+      </form>
+    <% } %>
+  </div>
+</main>
+
+<script src="/js/seat-picker.js" data-max="<%= maxSeats %>"></script>
+<%- include('../partials/footer') %>

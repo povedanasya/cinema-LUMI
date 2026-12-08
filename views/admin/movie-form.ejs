@@ -1,0 +1,103 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<main class="admin-main">
+  <div class="container narrow">
+    <a href="/admin/movies" class="back-link">← Фільми</a>
+    <header class="admin-head">
+      <h1 class="page-title"><%= movie ? movie.title : 'Новий фільм' %></h1>
+    </header>
+
+    <% if (errors.form) { %><div class="alert alert-error"><%= errors.form %></div><% } %>
+
+    <form method="post" action="<%= movie ? '/admin/movies/' + movie.id : '/admin/movies' %>" class="form-grid"
+          enctype="multipart/form-data" novalidate>
+      <div class="field">
+        <label for="title">Назва</label>
+        <input id="title" name="title" value="<%= values.title %>" maxlength="200" class="<%= errors.title ? 'invalid' : '' %>" required>
+        <% if (errors.title) { %><p class="field-error"><%= errors.title %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="original_title">Назва в оригіналі</label>
+        <input id="original_title" name="original_title" value="<%= values.original_title || '' %>" maxlength="200" class="<%= errors.original_title ? 'invalid' : '' %>">
+        <% if (errors.original_title) { %><p class="field-error"><%= errors.original_title %></p><% } %>
+      </div>
+
+      <div class="field full poster-field">
+        <span class="label">Постер</span>
+        <div class="poster-upload">
+          <% if (values.poster_key) { %>
+            <img src="/media/posters/<%= values.poster_key %>" alt="Поточний постер" class="poster-thumb">
+          <% } else { %>
+            <div class="poster-thumb poster-thumb-empty">Немає</div>
+          <% } %>
+          <div>
+            <input id="poster" name="poster" type="file" accept="image/jpeg,image/png,image/webp"
+                   class="<%= errors.poster ? 'invalid' : '' %>">
+            <p class="muted small">JPG, PNG або WebP, до <%= maxPosterMb %> МБ. Файл зберігається в MinIO.</p>
+            <% if (values.poster_key) { %>
+              <label class="inline-check"><input type="checkbox" name="remove_poster" value="1"> Прибрати поточний постер</label>
+            <% } %>
+            <% if (errors.poster) { %><p class="field-error"><%= errors.poster %></p><% } %>
+            <% if (Object.keys(errors).length && !errors.poster) { %><p class="muted small">Якщо обирали новий файл — оберіть його ще раз.</p><% } %>
+          </div>
+        </div>
+      </div>
+
+      <div class="field full">
+        <label for="description">Опис</label>
+        <textarea id="description" name="description" rows="4" maxlength="2000" class="<%= errors.description ? 'invalid' : '' %>" required><%= values.description %></textarea>
+        <% if (errors.description) { %><p class="field-error"><%= errors.description %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="director">Режисер</label>
+        <input id="director" name="director" value="<%= values.director %>" class="<%= errors.director ? 'invalid' : '' %>" required>
+        <% if (errors.director) { %><p class="field-error"><%= errors.director %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="release_year">Рік</label>
+        <input id="release_year" name="release_year" type="number" min="1895" max="2100" value="<%= values.release_year ?? '' %>" class="<%= errors.release_year ? 'invalid' : '' %>" required>
+        <% if (errors.release_year) { %><p class="field-error"><%= errors.release_year %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="duration_min">Тривалість, хв</label>
+        <input id="duration_min" name="duration_min" type="number" min="1" max="600" value="<%= values.duration_min ?? '' %>" class="<%= errors.duration_min ? 'invalid' : '' %>" required>
+        <% if (errors.duration_min) { %><p class="field-error"><%= errors.duration_min %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="age_rating">Вік</label>
+        <select id="age_rating" name="age_rating" class="<%= errors.age_rating ? 'invalid' : '' %>">
+          <% ageRatings.forEach(function (a) { %>
+            <option value="<%= a %>" <%= values.age_rating === a ? 'selected' : '' %>><%= a %></option>
+          <% }) %>
+        </select>
+        <% if (errors.age_rating) { %><p class="field-error"><%= errors.age_rating %></p><% } %>
+      </div>
+
+      <fieldset class="field full">
+        <legend>Жанри</legend>
+        <div class="checks">
+          <% genres.forEach(function (g) { %>
+            <label class="check">
+              <input type="checkbox" name="genres" value="<%= g.id %>" <%= values.genre_ids.includes(g.id) ? 'checked' : '' %>>
+              <span><%= g.name %></span>
+            </label>
+          <% }) %>
+        </div>
+        <% if (errors.genres) { %><p class="field-error"><%= errors.genres %></p><% } %>
+      </fieldset>
+
+      <div class="form-actions full">
+        <button type="submit" class="btn btn-primary btn-sm"><%= movie ? 'Зберегти' : 'Додати фільм' %></button>
+        <a href="/admin/movies" class="btn btn-ghost btn-sm">Скасувати</a>
+      </div>
+    </form>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

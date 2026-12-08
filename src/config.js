@@ -1,0 +1,5 @@
+module.exports = {
+  BOOKING_CLOSE_MINUTES: 30,
+  AUTO_CANCEL_INTERVAL_MS: 60 * 1000,
+  MAX_SEATS: 8,
+};

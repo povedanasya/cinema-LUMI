@@ -1,0 +1,137 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<%
+  var statusLabels = { booked: 'Заброньовано', paid: 'Оплачено', cancelled: 'Скасовано' };
+  var saved = booking.full_total - booking.total;
+%>
+
+<main>
+  <div class="container narrow ticket-wrap">
+    <% if (isNew) { %>
+      <div class="alert alert-success">
+        Місця заброньовано. Назвіть код бронювання в касі, щоб отримати квитки.
+      </div>
+    <% } %>
+    <% if (justCancelled) { %>
+      <div class="alert alert-success">Бронювання скасовано, місця повернулися в продаж.</div>
+    <% } %>
+
+    <article class="ticket">
+      <div class="ticket-main">
+        <div class="ticket-brand">
+          <span class="logo"><span class="logo-dot" aria-hidden="true"></span><%= appName %></span>
+          <span class="ticket-label"><%= booking.format %> · <%= booking.age_rating %></span>
+        </div>
+
+        <h1 class="ticket-title"><a href="/movies/<%= booking.movie_id %>"><%= booking.title %></a></h1>
+
+        <dl class="ticket-facts">
+          <div><dt>Дата</dt><dd><%= fmt.shortDate(booking.starts_at) %></dd></div>
+          <div><dt>Початок</dt><dd><%= fmt.time(booking.starts_at) %></dd></div>
+          <div><dt>Зал</dt><dd><%= booking.hall_name %></dd></div>
+          <div><dt>Тривалість</dt><dd><%= fmt.duration(booking.duration_min) %></dd></div>
+        </dl>
+
+        <% if (booking.status === 'cancelled') { %>
+          <p class="muted">Бронювання скасовано, місця повернулися в продаж.</p>
+        <% } else { %>
+        <table class="ticket-seats">
+          <thead>
+            <tr><th>Ряд</th><th>Місце</th><th>Тип</th><th class="num">Ціна</th></tr>
+          </thead>
+          <tbody>
+            <% booking.tickets.forEach(function (t) { %>
+              <tr>
+                <td><%= t.row_num %></td>
+                <td><%= t.seat_num %></td>
+                <td>
+                  <%= t.seat_type_name %>
+                  <% if (t.discount_name) { %><small class="discount-tag"><%= t.discount_name %></small><% } %>
+                </td>
+                <td class="num nowrap">
+                  <% if (t.price < t.full_price) { %><s class="muted"><%= fmt.price(t.full_price) %></s><% } %>
+                  <%= fmt.price(t.price) %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3" class="muted">
+                Разом · <%= fmt.plural(booking.tickets.length, ['квиток', 'квитки', 'квитків']) %>
+                <% if (saved > 0) { %> · знижка <%= fmt.price(saved) %><% } %>
+              </td>
+              <td class="num"><%= fmt.price(booking.total) %></td>
+            </tr>
+          </tfoot>
+        </table>
+        <% } %>
+      </div>
+
+      <div class="ticket-side">
+        <p class="ticket-label">Код бронювання</p>
+        <p class="ticket-code"><%= booking.code %></p>
+
+        <dl>
+          <dt>Статус</dt>
+          <dd><span class="status status-<%= booking.status %>"><%= statusLabels[booking.status] %></span></dd>
+          <dt>Глядач</dt><dd><%= booking.full_name %></dd>
+          <dt>Пошта</dt><dd><%= fmt.maskEmail(booking.email) %></dd>
+          <% if (booking.phone) { %><dt>Телефон</dt><dd><%= fmt.maskPhone(booking.phone) %></dd><% } %>
+        </dl>
+        <% if (booking.status === 'booked') { %>
+          <p class="muted small">Оплатіть у касі не пізніше ніж за <%= closeMinutes %> хвилин до початку, інакше бронювання скасується автоматично.</p>
+        <% } %>
+      </div>
+    </article>
+
+    <% if (cancelError && !booking.can_cancel) { %>
+      <div class="alert alert-error ticket-alert"><%= cancelError %></div>
+    <% } %>
+
+    <% if (booking.can_cancel) { %>
+      <section class="ticket-extra">
+        <h2>Скасувати бронювання</h2>
+        <% if (cancelError) { %><div class="alert alert-error"><%= cancelError %></div><% } %>
+        <% if (isOwner) { %>
+          <p class="muted small">Місця повернуться в продаж, а бронювання залишиться в історії вашого кабінету.</p>
+          <form method="post" action="/bookings/<%= booking.code %>/cancel"
+                onsubmit="return confirm('Скасувати бронювання <%= booking.code %>? Місця повернуться в продаж.')">
+            <button type="submit" class="btn btn-danger btn-sm">Скасувати бронювання</button>
+          </form>
+        <% } else { %>
+          <p class="muted small">Щоб підтвердити, що бронювання ваше, вкажіть пошту, на яку його оформлено.</p>
+          <form method="post" action="/bookings/<%= booking.code %>/cancel" class="inline-form"
+                onsubmit="return confirm('Скасувати бронювання <%= booking.code %>? Місця повернуться в продаж.')">
+            <div class="field">
+              <label for="cancel-email">Електронна пошта</label>
+              <input id="cancel-email" name="email" type="email" autocomplete="email" required>
+            </div>
+            <button type="submit" class="btn btn-danger btn-sm">Скасувати</button>
+          </form>
+        <% } %>
+      </section>
+    <% } else if (booking.status === 'paid' && !booking.started) { %>
+      <p class="muted small center">Оплачене бронювання можна повернути в касі кінотеатру.</p>
+    <% } %>
+
+    <% if (booking.status === 'paid' && booking.started) { %>
+      <section class="ticket-extra">
+        <h2>Як вам фільм?</h2>
+        <p class="muted small">Поставте оцінку «<%= booking.title %>» — вона з’явиться на афіші.</p>
+        <a href="/movies/<%= booking.movie_id %>?review=<%= booking.code %>#review" class="btn btn-primary btn-sm">Оцінити фільм</a>
+      </section>
+    <% } %>
+
+    <div class="ticket-actions">
+      <% if (isOwner) { %>
+        <a href="/account" class="link-arrow">Мій кабінет <span aria-hidden="true">→</span></a>
+      <% } else { %>
+        <a href="/movies" class="link-arrow">До афіші <span aria-hidden="true">→</span></a>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

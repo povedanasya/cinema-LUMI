@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="page">
+  <div class="container narrow">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Моє бронювання</p>
+        <h1 class="page-title">Знайти бронювання</h1>
+        <p class="muted">Код ви отримали після бронювання, він має вигляд LM-7F3A2C. Тут можна переглянути квитки або скасувати неоплачене бронювання.</p>
+      </div>
+    </header>
+
+    <form method="post" action="/bookings/find" class="find-form" novalidate>
+      <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+      <div class="field">
+        <label for="code">Код бронювання</label>
+        <input id="code" name="code" value="<%= values.code %>" placeholder="LM-XXXXXX" maxlength="9"
+               autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="email">Електронна пошта</label>
+        <input id="email" name="email" type="email" value="<%= values.email %>" autocomplete="email" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Знайти</button>
+    </form>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,171 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<%
+  var statusLabels = { booked: 'Заброньовано', paid: 'Оплачено', cancelled: 'Скасовано' };
+%>
+
+<main class="page">
+  <div class="container">
+    <header class="page-head account-head">
+      <div>
+        <p class="eyebrow">Мій кабінет</p>
+        <h1 class="page-title">Вітаємо, <%= customer.full_name.split(' ')[0] %></h1>
+        <p class="muted"><%= customer.email %></p>
+      </div>
+      <dl class="account-stats">
+        <div><dt>фільмів переглянуто</dt><dd><%= stats.movies_watched %></dd></div>
+        <div><dt>квитків</dt><dd><%= stats.tickets %></dd></div>
+        <div><dt>зекономлено зі знижками</dt><dd><%= fmt.price(stats.saved) %></dd></div>
+      </dl>
+    </header>
+
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (errors.bookings) { %><div class="alert alert-error"><%= errors.bookings %></div><% } %>
+
+    <section class="account-section">
+      <div class="section-head">
+        <span class="section-index">01</span>
+        <h2 class="section-title">Найближчі сеанси</h2>
+        <a href="/movies" class="link-arrow">Афіша <span aria-hidden="true">→</span></a>
+      </div>
+
+      <% if (bookings.upcoming.length === 0) { %>
+        <div class="empty">
+          <p>Запланованих сеансів немає</p>
+          <a href="/movies" class="btn btn-ghost">Обрати фільм</a>
+        </div>
+      <% } else { %>
+        <div class="account-list">
+          <% bookings.upcoming.forEach(function (b) { %>
+            <article class="account-row">
+              <a href="/movies/<%= b.movie_id %>" aria-label="<%= b.title %>">
+                <%- include('../partials/poster', { movie: { id: b.movie_id, title: b.title, age_rating: b.age_rating, poster_key: b.poster_key }, size: 'sm' }) %>
+              </a>
+              <div>
+                <h3><a href="/bookings/<%= b.code %>"><%= b.title %></a></h3>
+                <p class="muted small">
+                  <% var dayLabel = fmt.dayLabel(b.starts_at); %>
+                  <%= dayLabel === 'Сьогодні' || dayLabel === 'Завтра' ? dayLabel + ', ' + fmt.shortDate(b.starts_at) : dayLabel %> · <strong class="text-cream"><%= fmt.time(b.starts_at) %></strong>
+                  · <%= b.hall_name %> · <%= fmt.plural(b.seats, ['місце', 'місця', 'місць']) %> · <%= fmt.price(b.total) %>
+                </p>
+                <p class="small"><span class="status status-<%= b.status %>"><%= statusLabels[b.status] %></span> <span class="muted code-inline"><%= b.code %></span></p>
+              </div>
+              <div class="account-actions">
+                <a href="/bookings/<%= b.code %>" class="btn btn-ghost btn-xs">Квиток</a>
+                <% if (b.can_cancel) { %>
+                  <form method="post" action="/account/bookings/<%= b.code %>/cancel"
+                        onsubmit="return confirm('Скасувати бронювання <%= b.code %>? Місця повернуться в продаж.')">
+                    <button type="submit" class="btn btn-danger btn-xs">Скасувати</button>
+                  </form>
+                <% } %>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+        <% if (bookings.upcoming.some(function (b) { return b.status === 'booked'; })) { %>
+          <p class="muted small">Неоплачені бронювання скасовуються автоматично за 30 хвилин до початку сеансу.</p>
+        <% } %>
+      <% } %>
+    </section>
+
+    <section class="account-section">
+      <div class="section-head">
+        <span class="section-index">02</span>
+        <h2 class="section-title">Історія</h2>
+      </div>
+
+      <% if (bookings.past.length === 0) { %>
+        <p class="muted">Тут з’являться сеанси, які ви вже переглянули.</p>
+      <% } else { %>
+        <div class="table-wrap">
+          <table class="table history-table">
+            <thead><tr><th>Фільм</th><th>Сеанс</th><th class="num">Місць</th><th class="num">Сума</th><th>Статус</th><th>Оцінка</th></tr></thead>
+            <tbody>
+              <% bookings.past.forEach(function (b) { %>
+                <tr class="<%= b.status === 'cancelled' ? 'is-past' : '' %>">
+                  <td class="nowrap"><a href="/movies/<%= b.movie_id %>"><%= b.title %></a></td>
+                  <td class="nowrap muted"><a href="/bookings/<%= b.code %>"><%= fmt.shortDate(b.starts_at) %>, <%= fmt.time(b.starts_at) %></a></td>
+                  <td class="num"><%= b.seats || '—' %></td>
+                  <td class="num nowrap"><%= b.status === 'cancelled' ? '—' : fmt.price(b.total) %></td>
+                  <td><span class="status status-<%= b.status %>"><%= statusLabels[b.status] %></span></td>
+                  <td class="nowrap">
+                    <% if (b.my_rating) { %>
+                      <span class="stars"><%= '★'.repeat(b.my_rating) %><span class="stars-off"><%= '★'.repeat(5 - b.my_rating) %></span></span>
+                    <% } else if (b.status === 'paid') { %>
+                      <a href="/movies/<%= b.movie_id %>#review" class="link-arrow">Оцінити <span aria-hidden="true">→</span></a>
+                    <% } else { %><span class="muted">—</span><% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <% if (reviews.length) { %>
+      <section class="account-section">
+        <div class="section-head">
+          <span class="section-index">03</span>
+          <h2 class="section-title">Мої оцінки</h2>
+        </div>
+        <ul class="review-list my-reviews">
+          <% reviews.forEach(function (r) { %>
+            <li>
+              <div class="review-head">
+                <span><a href="/movies/<%= r.movie_id %>#reviews"><%= r.title %></a> · <span class="stars"><%= '★'.repeat(r.rating) %><span class="stars-off"><%= '★'.repeat(5 - r.rating) %></span></span></span>
+                <span class="muted small"><%= fmt.shortDate(r.date) %><% if (r.is_hidden) { %> · приховано модератором<% } %></span>
+              </div>
+              <% if (r.comment) { %><p><%= r.comment %></p><% } %>
+            </li>
+          <% }) %>
+        </ul>
+      </section>
+    <% } %>
+
+    <section class="account-section account-settings">
+      <form method="post" action="/account/profile" class="report-card" id="profile" novalidate>
+        <h2 class="report-title">Профіль</h2>
+        <div class="field">
+          <label for="fullName">Ім’я</label>
+          <input id="fullName" name="fullName" value="<%= profile.fullName %>" autocomplete="name" class="<%= errors.fullName ? 'invalid' : '' %>">
+          <% if (errors.fullName) { %><p class="field-error"><%= errors.fullName %></p><% } %>
+        </div>
+        <div class="field">
+          <label for="phone">Телефон</label>
+          <input id="phone" name="phone" type="tel" value="<%= profile.phone %>" autocomplete="tel" placeholder="+380" class="<%= errors.phone ? 'invalid' : '' %>">
+          <% if (errors.phone) { %><p class="field-error"><%= errors.phone %></p><% } %>
+        </div>
+        <p class="muted small">Пошта: <%= customer.email %> (за нею вас знаходять у касі).</p>
+        <button type="submit" class="btn btn-ghost btn-sm">Зберегти</button>
+      </form>
+
+      <form method="post" action="/account/password" class="report-card" id="security" novalidate>
+        <h2 class="report-title">Пароль</h2>
+        <div class="field">
+          <label for="current">Поточний пароль</label>
+          <input id="current" name="current" type="password" autocomplete="current-password" class="<%= errors.current ? 'invalid' : '' %>">
+          <% if (errors.current) { %><p class="field-error"><%= errors.current %></p><% } %>
+        </div>
+        <div class="field">
+          <label for="password">Новий пароль</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" class="<%= errors.password ? 'invalid' : '' %>">
+          <% if (errors.password) { %><p class="field-error"><%= errors.password %></p><% } %>
+        </div>
+        <div class="field">
+          <label for="repeat">Повторіть новий пароль</label>
+          <input id="repeat" name="repeat" type="password" autocomplete="new-password" class="<%= errors.repeat ? 'invalid' : '' %>">
+          <% if (errors.repeat) { %><p class="field-error"><%= errors.repeat %></p><% } %>
+        </div>
+        <button type="submit" class="btn btn-ghost btn-sm">Змінити пароль</button>
+      </form>
+    </section>
+
+    <form method="post" action="/account/logout" class="account-logout">
+      <button type="submit" class="btn btn-ghost btn-sm">Вийти з кабінету</button>
+    </form>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

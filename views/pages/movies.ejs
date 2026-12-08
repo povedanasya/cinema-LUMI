@@ -1,0 +1,62 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="page">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Афіша</p>
+        <h1 class="page-title">Що дивитись</h1>
+      </div>
+
+      <form class="search" action="/movies" method="get" role="search">
+        <% if (selectedGenre) { %>
+          <input type="hidden" name="genre" value="<%= selectedGenre %>">
+        <% } %>
+        <input type="search" name="q" value="<%= q %>" placeholder="Пошук за назвою" aria-label="Пошук за назвою">
+        <button type="submit">Знайти</button>
+      </form>
+    </header>
+
+    <nav class="filters" aria-label="Фільтр за жанром">
+      <a href="/movies<%= q ? '?q=' + encodeURIComponent(q) : '' %>"
+         class="<%= selectedGenre ? '' : 'active' %>">Усі</a>
+      <% genres.forEach(function (g) { %>
+        <a href="/movies?genre=<%= g.id %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"
+           class="<%= selectedGenre === g.id ? 'active' : '' %>"><%= g.name %><sup><%= g.movie_count %></sup></a>
+      <% }) %>
+    </nav>
+
+    <% if (movies.length === 0) { %>
+      <div class="empty">
+        <p>Нічого не знайшлося</p>
+        <a href="/movies" class="btn btn-ghost">Скинути фільтри</a>
+      </div>
+    <% } else { %>
+      <div class="movie-grid">
+        <% movies.forEach(function (movie) { %>
+          <a href="/movies/<%= movie.id %>" class="movie-card">
+            <%- include('../partials/poster', { movie: movie, size: 'md' }) %>
+            <div class="movie-card-body">
+              <h3><%= movie.title %></h3>
+              <p class="muted small">
+                <% if (movie.review_count > 0) { %><span class="card-rating">★ <%= fmt.percent(movie.avg_rating).replace('%', '') %></span> · <% } %>
+                <%= movie.genres %> · <%= fmt.duration(movie.duration_min) %>
+              </p>
+              <% if (movie.next_screening) { %>
+                <p class="next">
+                  <span>Найближчий</span>
+                  <strong><%= fmt.dayLabel(movie.next_screening) %>, <%= fmt.time(movie.next_screening) %></strong>
+                </p>
+              <% } else { %>
+                <p class="next"><span>Сеансів поки немає</span></p>
+              <% } %>
+            </div>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

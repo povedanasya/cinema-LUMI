@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="page auth-page">
+  <form class="auth-card" method="post" action="/account/register" novalidate>
+    <p class="eyebrow">Особистий кабінет</p>
+    <h1 class="page-title">Реєстрація</h1>
+    <p class="muted small">Усі бронювання, історія переглядів і ваші оцінки фільмів — в одному місці.</p>
+
+    <div class="field">
+      <label for="fullName">Ім’я</label>
+      <input id="fullName" name="fullName" value="<%= values.fullName %>" autocomplete="name" class="<%= errors.fullName ? 'invalid' : '' %>" required>
+      <% if (errors.fullName) { %><p class="field-error"><%= errors.fullName %></p><% } %>
+    </div>
+    <div class="field">
+      <label for="email">Електронна пошта</label>
+      <input id="email" name="email" type="email" value="<%= values.email %>" autocomplete="email" class="<%= errors.email ? 'invalid' : '' %>" required>
+      <% if (errors.email) { %><p class="field-error"><%= errors.email %></p><% } %>
+    </div>
+    <div class="field">
+      <label for="phone">Телефон <span class="muted">— необов’язково</span></label>
+      <input id="phone" name="phone" type="tel" value="<%= values.phone ?? '' %>" autocomplete="tel" placeholder="+380" class="<%= errors.phone ? 'invalid' : '' %>">
+      <% if (errors.phone) { %><p class="field-error"><%= errors.phone %></p><% } %>
+    </div>
+
+    <% if (needClaim) { %>
+      <div class="field claim-field">
+        <label for="claimCode">Код одного з ваших бронювань</label>
+        <input id="claimCode" name="claimCode" value="<%= values.claimCode %>" placeholder="LM-XXXXXX" maxlength="9"
+               autocomplete="off" class="<%= errors.claimCode ? 'invalid' : '' %>">
+        <% if (errors.claimCode) { %><p class="field-error"><%= errors.claimCode %></p><% } %>
+      </div>
+    <% } %>
+
+    <div class="field">
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" class="<%= errors.password ? 'invalid' : '' %>" required>
+      <% if (errors.password) { %><p class="field-error"><%= errors.password %></p><% } else { %><p class="muted small">Щонайменше 8 символів, літери й цифри.</p><% } %>
+    </div>
+    <div class="field">
+      <label for="repeat">Повторіть пароль</label>
+      <input id="repeat" name="repeat" type="password" autocomplete="new-password" class="<%= errors.repeat ? 'invalid' : '' %>" required>
+      <% if (errors.repeat) { %><p class="field-error"><%= errors.repeat %></p><% } %>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Створити кабінет</button>
+    <p class="auth-switch">Уже є кабінет? <a href="/account/login">Увійти</a></p>
+  </form>
+</main>
+
+<%- include('../partials/footer') %>

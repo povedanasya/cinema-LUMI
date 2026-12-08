@@ -1,0 +1,42 @@
+<%
+  var adminNav = [
+    { href: '/admin', label: 'Огляд', perm: 'dashboard', active: currentPath === '/admin' || currentPath === '/admin/' },
+    { href: '/admin/movies', label: 'Фільми', perm: 'movies', active: currentPath.startsWith('/admin/movies') },
+    { href: '/admin/screenings', label: 'Сеанси', perm: 'screenings.view', active: currentPath.startsWith('/admin/screenings') },
+    { href: '/admin/bookings', label: 'Бронювання', perm: 'bookings', active: currentPath.startsWith('/admin/bookings') },
+    { href: '/admin/reports', label: 'Звіти', perm: 'reports', active: currentPath.startsWith('/admin/reports') },
+    { href: '/admin/discounts', label: 'Знижки', perm: 'discounts', active: currentPath.startsWith('/admin/discounts') },
+    { href: '/admin/reviews', label: 'Відгуки', perm: 'reviews', active: currentPath.startsWith('/admin/reviews') },
+    { href: '/admin/staff', label: 'Персонал', perm: 'staff', active: currentPath.startsWith('/admin/staff') },
+    { href: '/admin/audit', label: 'Журнал', perm: 'audit', active: currentPath.startsWith('/admin/audit') },
+  ].filter(function (item) { return can(item.perm); });
+%>
+<header class="site-header admin-header">
+  <div class="container header-inner">
+    <a href="/admin" class="logo">
+      <span class="logo-dot" aria-hidden="true"></span><%= appName %><span class="admin-tag">Адмін</span>
+    </a>
+    <nav class="nav">
+      <% adminNav.forEach(function (item) { %>
+        <a href="<%= item.href %>" class="<%= item.active ? 'active' : '' %>"><%= item.label %></a>
+      <% }) %>
+    </nav>
+    <div class="admin-user">
+      <a href="/admin/account" class="staff-chip <%= currentPath.startsWith('/admin/account') ? 'active' : '' %>" title="Мій обліковий запис">
+        <span class="staff-avatar" aria-hidden="true"><%= staff.full_name.trim().charAt(0) %></span>
+        <span class="staff-meta">
+          <span><%= staff.full_name.split(' ')[0] %></span>
+          <% if (staff.full_name !== roleNames[staff.role]) { %><small><%= roleNames[staff.role] %></small><% } %>
+        </span>
+      </a>
+      <a href="/" class="nav-link-quiet">На сайт</a>
+      <form method="post" action="/admin/logout">
+        <button type="submit" class="nav-link-quiet">Вийти</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<% if (locals.notice) { %>
+  <div class="container"><div class="alert alert-success admin-notice"><%= notice %></div></div>
+<% } %>

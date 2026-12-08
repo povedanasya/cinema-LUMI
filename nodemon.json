@@ -1,0 +1,10 @@
+{
+  "script": "src/server.js",
+  "watch": ["src", "db"],
+  "ext": "js,json,sql",
+  "ignore": ["data/*", "public/*"],
+  "env": {
+    "PORT": 3000
+  },
+  "delay": 300
+}

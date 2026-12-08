@@ -1,0 +1,278 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<%
+  var periodQuery = 'from=' + period.from + '&to=' + period.to;
+  var periodLabel = period.from === period.to
+    ? fmt.fullDate(period.from)
+    : fmt.shortDate(period.from) + ' — ' + fmt.shortDate(period.to);
+
+  var dayTotals = days.map(function (d) { return d.paid + d.booked; });
+  var maxDayTotal = Math.max.apply(null, dayTotals.concat([0]));
+  var maxDayIndex = dayTotals.indexOf(maxDayTotal);
+  var labelEvery = Math.max(1, Math.ceil(days.length / 10));
+
+  var maxHour = hours.reduce(function (best, h) { return !best || h.occupancy > best.occupancy ? h : best; }, null);
+%>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow">За датою сеансу · <%= periodLabel %></p>
+        <h1 class="page-title">Звіти</h1>
+      </div>
+      <a href="/admin/reports/export.csv?<%= periodQuery %>" class="btn btn-ghost btn-sm">Експорт CSV</a>
+    </header>
+
+    <div class="toolbar report-filters">
+      <nav class="segmented" aria-label="Період">
+        <% period.presets.forEach(function (p) { %>
+          <a href="/admin/reports?preset=<%= p.key %>" class="<%= period.active === p.key ? 'active' : '' %>"><%= p.label %></a>
+        <% }) %>
+      </nav>
+      <form method="get" action="/admin/reports" class="date-range">
+        <input type="date" name="from" value="<%= period.from %>" aria-label="Від">
+        <span class="muted">—</span>
+        <input type="date" name="to" value="<%= period.to %>" aria-label="До">
+        <button type="submit" class="btn btn-ghost btn-xs">Показати</button>
+      </form>
+    </div>
+
+    <dl class="tiles">
+      <div class="tile"><dt>Оплачено</dt><dd><%= fmt.price(summary.revenue_paid) %></dd></div>
+      <div class="tile"><dt>Чекає оплати</dt><dd><%= fmt.price(summary.revenue_booked) %></dd></div>
+      <div class="tile"><dt>Продано квитків</dt><dd><%= fmt.num(summary.sold) %></dd></div>
+      <div class="tile"><dt>Заповненість</dt><dd><%= fmt.percent(summary.occupancy) %></dd></div>
+      <div class="tile"><dt>Середня ціна квитка</dt><dd><%= summary.avg_price ? fmt.price(summary.avg_price) : '—' %></dd></div>
+      <div class="tile"><dt>Скасовано бронювань</dt><dd><%= fmt.percent(summary.cancel_rate) %></dd><span class="tile-note"><%= summary.cancelled %> з <%= summary.bookings %></span></div>
+    </dl>
+
+    <section class="report-card">
+      <header class="report-head">
+        <div>
+          <h2 class="report-title">Виручка по днях</h2>
+          <p class="muted small">Оплачені й заброньовані квитки на сеанси кожного дня</p>
+        </div>
+        <ul class="legend-inline">
+          <li><span class="key key-c1"></span>Оплачено</li>
+          <li><span class="key key-c2"></span>Чекає оплати</li>
+        </ul>
+      </header>
+
+      <div class="chart" role="img" aria-label="Виручка по днях за період <%= periodLabel %>">
+        <div class="chart-plot">
+          <% daysScale.ticks.forEach(function (t) { %>
+            <div class="gridline" style="bottom: <%= charts.pct(t, daysScale.max) %>%"><span><%= charts.axisLabel(t) %></span></div>
+          <% }) %>
+          <div class="cols">
+            <% days.forEach(function (d, i) {
+                 var total = d.paid + d.booked;
+                 var tip = fmt.weekdayShort(d.day) + ', ' + fmt.shortDate(d.day)
+                   + '\nОплачено: ' + fmt.price(d.paid)
+                   + '\nЧекає оплати: ' + fmt.price(d.booked)
+                   + '\nКвитків: ' + fmt.num(d.sold) + ' · сеансів: ' + d.screenings;
+            %>
+              <div class="col" tabindex="0" data-tip="<%= tip %>">
+                <div class="col-stack" style="height: <%= charts.pct(total, daysScale.max) %>%">
+                  <% if (i === maxDayIndex && total > 0) { %><span class="col-label"><%= charts.axisLabel(total) %> ₴</span><% } %>
+                  <% if (d.booked > 0) { %><span class="seg seg-c2" style="flex-grow: <%= d.booked %>"></span><% } %>
+                  <% if (d.paid > 0) { %><span class="seg seg-c1" style="flex-grow: <%= d.paid %>"></span><% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+        <div class="chart-x">
+          <% days.forEach(function (d, i) { %>
+            <span><% if (i % labelEvery === 0) { %><%= fmt.dayMonth(d.day) %><small><%= fmt.weekdayShort(d.day) %></small><% } %></span>
+          <% }) %>
+        </div>
+      </div>
+
+      <details class="table-view">
+        <summary>Таблиця</summary>
+        <table class="table table-compact">
+          <thead><tr><th>День</th><th class="num">Сеансів</th><th class="num">Квитків</th><th class="num">Оплачено</th><th class="num">Чекає оплати</th></tr></thead>
+          <tbody>
+            <% days.forEach(function (d) { %>
+              <tr><td><%= fmt.weekdayShort(d.day) %>, <%= fmt.shortDate(d.day) %></td><td class="num"><%= d.screenings %></td><td class="num"><%= fmt.num(d.sold) %></td><td class="num"><%= fmt.price(d.paid) %></td><td class="num"><%= fmt.price(d.booked) %></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <div class="report-grid">
+      <section class="report-card">
+        <header class="report-head">
+          <div>
+            <h2 class="report-title">Заповненість залів</h2>
+            <p class="muted small">Продані місця від усіх місць на сеансах</p>
+          </div>
+        </header>
+        <ul class="meters">
+          <% halls.forEach(function (h) { %>
+            <li tabindex="0" data-tip="<%= h.name %>&#10;Сеансів: <%= h.screenings %>&#10;Продано <%= fmt.num(h.sold) %> з <%= fmt.num(h.capacity) %> місць">
+              <div class="meter-head">
+                <span><%= h.name %></span>
+                <strong><%= fmt.percent(h.occupancy) %></strong>
+              </div>
+              <div class="meter"><span style="width: <%= h.occupancy %>%"></span></div>
+              <span class="muted small"><%= fmt.num(h.sold) %> з <%= fmt.num(h.capacity) %> місць · <%= h.screenings %> сеансів</span>
+            </li>
+          <% }) %>
+        </ul>
+      </section>
+
+      <section class="report-card">
+        <header class="report-head">
+          <div>
+            <h2 class="report-title">Виручка за типом місць</h2>
+            <p class="muted small">Стандартні місця та VIP</p>
+          </div>
+        </header>
+        <% if (seatTotal > 0) { %>
+          <div class="segbar" role="img" aria-label="<%= seatTypes.map(function (s) { return s.name + ' ' + Math.round(100 * s.revenue / seatTotal) + '%'; }).join(', ') %>">
+            <% seatTypes.forEach(function (s, i) {
+                 var share = Math.round(100 * s.revenue / seatTotal);
+                 if (s.revenue <= 0) return;
+            %>
+              <span class="segbar-part seg-c<%= i + 1 %> <%= i === 0 ? 'ink-dark' : 'ink-light' %>" style="flex-grow: <%= s.revenue %>"
+                    tabindex="0" data-tip="<%= s.name %>&#10;<%= fmt.price(s.revenue) %> · <%= share %>%&#10;Квитків: <%= fmt.num(s.tickets) %>">
+                <% if (share >= 12) { %><%= share %>%<% } %>
+              </span>
+            <% }) %>
+          </div>
+          <ul class="legend-inline legend-below">
+            <% seatTypes.forEach(function (s, i) { %>
+              <li><span class="key key-c<%= i + 1 %>"></span><%= s.name %></li>
+            <% }) %>
+          </ul>
+          <table class="table table-compact">
+            <thead><tr><th>Тип</th><th class="num">Квитків</th><th class="num">Виручка</th></tr></thead>
+            <tbody>
+              <% seatTypes.forEach(function (s) { %>
+                <tr><td><%= s.name %></td><td class="num"><%= fmt.num(s.tickets) %></td><td class="num"><%= fmt.price(s.revenue) %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        <% } else { %>
+          <p class="muted">За цей період квитків немає.</p>
+        <% } %>
+      </section>
+    </div>
+
+    <section class="report-card">
+      <header class="report-head">
+        <div>
+          <h2 class="report-title">Коли глядачі ходять у кіно</h2>
+          <p class="muted small">Середня заповненість сеансів за годиною початку</p>
+        </div>
+      </header>
+
+      <% if (hours.length === 0) { %>
+        <p class="muted">За цей період сеансів немає.</p>
+      <% } else { %>
+        <div class="chart chart-short" role="img" aria-label="Середня заповненість за годиною початку">
+          <div class="chart-plot">
+            <% [0, 25, 50, 75, 100].forEach(function (t) { %>
+              <div class="gridline" style="bottom: <%= t %>%"><span><%= t %>%</span></div>
+            <% }) %>
+            <div class="cols">
+              <% hours.forEach(function (h) { %>
+                <div class="col" tabindex="0" data-tip="<%= fmt.pad2(h.hour) %>:00–<%= fmt.pad2(h.hour) %>:59&#10;Заповненість: <%= fmt.percent(h.occupancy) %>&#10;Сеансів: <%= h.screenings %>">
+                  <div class="col-stack" style="height: <%= h.occupancy %>%">
+                    <% if (h === maxHour) { %><span class="col-label"><%= fmt.percent(h.occupancy) %></span><% } %>
+                    <span class="seg seg-c1" style="flex-grow: 1"></span>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+          <div class="chart-x">
+            <% hours.forEach(function (h) { %><span><%= fmt.pad2(h.hour) %>:00</span><% }) %>
+          </div>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="report-card">
+      <header class="report-head">
+        <div>
+          <h2 class="report-title">Рейтинг фільмів</h2>
+          <p class="muted small">За виручкою (оплачено + чекає оплати)</p>
+        </div>
+      </header>
+      <% if (movies.length === 0) { %>
+        <p class="muted">За цей період сеансів немає.</p>
+      <% } else { %>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Фільм</th>
+                <th class="num">Сеансів</th>
+                <th class="num">Квитків</th>
+                <th class="num">Заповненість</th>
+                <th>Виручка</th>
+                <th class="num">Частка</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% movies.forEach(function (m) { %>
+                <tr>
+                  <td class="muted"><%= m.place %></td>
+                  <td class="nowrap"><strong><%= m.title %></strong></td>
+                  <td class="num"><%= m.screenings %></td>
+                  <td class="num"><%= fmt.num(m.sold) %></td>
+                  <td class="num"><%= fmt.percent(m.occupancy) %></td>
+                  <td>
+                    <div class="inline-bar">
+                      <span class="bar"><span style="width: <%= charts.pct(m.revenue, moviesMax) %>%"></span></span>
+                      <span class="nowrap"><%= fmt.price(m.revenue) %></span>
+                    </div>
+                  </td>
+                  <td class="num"><%= fmt.percent(m.share) %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="report-card">
+      <header class="report-head">
+        <div>
+          <h2 class="report-title">Найактивніші глядачі</h2>
+          <p class="muted small">Активні бронювання на сеанси цього періоду</p>
+        </div>
+      </header>
+      <% if (customers.length === 0) { %>
+        <p class="muted">За цей період бронювань немає.</p>
+      <% } else { %>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Глядач</th><th class="num">Бронювань</th><th class="num">Квитків</th><th class="num">Сума</th></tr></thead>
+            <tbody>
+              <% customers.forEach(function (c) { %>
+                <tr>
+                  <td class="stack"><span><%= c.full_name %></span><span class="muted small"><%= c.email %></span></td>
+                  <td class="num"><%= c.bookings %></td>
+                  <td class="num"><%= fmt.num(c.tickets) %></td>
+                  <td class="num"><%= fmt.price(c.spent) %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</main>
+
+<div class="chart-tip" role="tooltip" hidden></div>
+<script src="/js/chart-tips.js"></script>
+<%- include('../partials/admin-footer') %>

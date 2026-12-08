@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<main class="admin-main message-page">
+  <div class="container">
+    <p class="big-code">403</p>
+    <h1>Немає доступу</h1>
+    <p>Цей розділ недоступний для ролі «<%= roleNames[staff.role] %>». Якщо він потрібен для роботи, зверніться до адміністратора.</p>
+    <a href="/admin<%= can('dashboard') ? '' : '/account' %>" class="btn btn-primary">До адмін-панелі</a>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

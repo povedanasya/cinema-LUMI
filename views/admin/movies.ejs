@@ -1,0 +1,63 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow"><%= fmt.plural(movies.length, ['фільм', 'фільми', 'фільмів']) %></p>
+        <h1 class="page-title">Фільми</h1>
+      </div>
+      <a href="/admin/movies/new" class="btn btn-primary btn-sm">Додати фільм</a>
+    </header>
+
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Назва</th>
+            <th>Жанри</th>
+            <th>Рік</th>
+            <th>Тривалість</th>
+            <th>Вік</th>
+            <th class="num">Сеансів попереду</th>
+            <th class="num">Бронювань</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% movies.forEach(function (m) { %>
+            <tr>
+              <td class="thumb-cell">
+                <% if (m.poster_key) { %>
+                  <img src="/media/posters/<%= m.poster_key %>" alt="" class="table-thumb" loading="lazy">
+                <% } else { %>
+                  <span class="table-thumb table-thumb-empty"></span>
+                <% } %>
+              </td>
+              <td class="nowrap"><a href="/admin/movies/<%= m.id %>/edit"><strong><%= m.title %></strong></a></td>
+              <td class="muted"><%= m.genres || '—' %></td>
+              <td><%= m.release_year %></td>
+              <td class="nowrap"><%= fmt.duration(m.duration_min) %></td>
+              <td><%= m.age_rating %></td>
+              <td class="num"><%= m.upcoming %></td>
+              <td class="num"><%= m.bookings %></td>
+              <td class="actions">
+                <a href="/admin/movies/<%= m.id %>/edit" class="btn btn-ghost btn-xs">Змінити</a>
+                <form method="post" action="/admin/movies/<%= m.id %>/delete"
+                      onsubmit="return confirm('Видалити фільм «<%= m.title.replace(/'/g, '’') %>» разом з усіма його сеансами?')">
+                  <button type="submit" class="btn btn-danger btn-xs" <%= m.bookings > 0 ? 'disabled title="На фільм є бронювання"' : '' %>>Видалити</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

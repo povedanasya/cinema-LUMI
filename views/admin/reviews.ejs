@@ -1,0 +1,61 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<%
+  var currentUrl = '/admin/reviews?' + [filter ? 'show=' + filter : '', page > 1 ? 'page=' + page : ''].filter(Boolean).join('&');
+  function pageUrl(p) { return '/admin/reviews?' + [filter ? 'show=' + filter : '', 'page=' + p].filter(Boolean).join('&'); }
+%>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow"><%= fmt.plural(total, ['відгук', 'відгуки', 'відгуків']) %></p>
+        <h1 class="page-title">Відгуки</h1>
+      </div>
+    </header>
+
+    <nav class="segmented toolbar-seg" aria-label="Фільтр">
+      <a href="/admin/reviews" class="<%= !filter ? 'active' : '' %>">Усі</a>
+      <a href="/admin/reviews?show=visible" class="<%= filter === 'visible' ? 'active' : '' %>">Видимі</a>
+      <a href="/admin/reviews?show=hidden" class="<%= filter === 'hidden' ? 'active' : '' %>">Приховані</a>
+    </nav>
+
+    <% if (rows.length === 0) { %>
+      <div class="empty"><p>Відгуків немає</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Оцінка</th><th>Фільм</th><th>Відгук</th><th>Глядач</th><th>Дата</th><th></th></tr></thead>
+          <tbody>
+            <% rows.forEach(function (r) { %>
+              <tr class="<%= r.is_hidden ? 'is-past' : '' %>">
+                <td class="nowrap"><span class="stars"><%= '★'.repeat(r.rating) %><span class="stars-off"><%= '★'.repeat(5 - r.rating) %></span></span></td>
+                <td class="nowrap"><a href="/movies/<%= r.movie_id %>#reviews"><%= r.title %></a></td>
+                <td class="review-cell"><%= r.comment || '—' %></td>
+                <td class="stack"><span><%= r.full_name %></span><span class="muted small"><%= r.code %></span></td>
+                <td class="nowrap muted"><%= fmt.dayMonth(r.date) %></td>
+                <td class="actions">
+                  <form method="post" action="/admin/reviews/<%= r.id %>/<%= r.is_hidden ? 'show' : 'hide' %>">
+                    <input type="hidden" name="back" value="<%= currentUrl %>">
+                    <button type="submit" class="btn <%= r.is_hidden ? 'btn-ghost' : 'btn-danger' %> btn-xs"><%= r.is_hidden ? 'Показати' : 'Приховати' %></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if (pages > 1) { %>
+        <nav class="pager" aria-label="Сторінки">
+          <% if (page > 1) { %><a href="<%= pageUrl(page - 1) %>" class="btn btn-ghost btn-xs">←</a><% } %>
+          <span class="muted small">Сторінка <%= page %> з <%= pages %></span>
+          <% if (page < pages) { %><a href="<%= pageUrl(page + 1) %>" class="btn btn-ghost btn-xs">→</a><% } %>
+        </nav>
+      <% } %>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

@@ -1,0 +1,54 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow"><%= fmt.plural(members.filter(function (m) { return m.is_active; }).length, ['активний', 'активних', 'активних']) %></p>
+        <h1 class="page-title">Персонал</h1>
+      </div>
+      <a href="/admin/staff/new" class="btn btn-primary btn-sm">Додати працівника</a>
+    </header>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Працівник</th>
+            <th>Роль</th>
+            <th>Стан</th>
+            <th>Останній вхід</th>
+            <th class="num">Сесій</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% members.forEach(function (m) { %>
+            <tr class="<%= m.is_active ? '' : 'is-past' %>">
+              <td class="stack">
+                <span><%= m.full_name %><% if (m.id === staff.id) { %> <span class="muted small">(це ви)</span><% } %></span>
+                <span class="muted small"><%= m.email %></span>
+              </td>
+              <td><span class="role role-<%= m.role %>"><%= roleNames[m.role] %></span></td>
+              <td class="nowrap">
+                <% if (!m.is_active) { %>Вимкнено<% } else if (m.locked) { %><span class="text-warn">Тимчасово заблоковано</span><% } else { %>Активний<% } %>
+              </td>
+              <td class="nowrap muted"><%= m.last_login_at ? fmt.shortDate(m.last_login_at) + ', ' + fmt.time(m.last_login_at) : '—' %></td>
+              <td class="num"><%= m.sessions %></td>
+              <td class="actions"><a href="/admin/staff/<%= m.id %>/edit" class="btn btn-ghost btn-xs">Змінити</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <dl class="role-help">
+      <div><dt>Адміністратор</dt><dd>Усі розділи, керування персоналом і журнал дій.</dd></div>
+      <div><dt>Менеджер</dt><dd>Фільми, сеанси, бронювання, звіти, знижки й модерація відгуків.</dd></div>
+      <div><dt>Касир</dt><dd>Огляд дня, розклад (лише перегляд) і бронювання: оплата та скасування.</dd></div>
+    </dl>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>

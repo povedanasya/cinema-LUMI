@@ -1,0 +1,14 @@
+node_modules
+data
+.git
+.gitignore
+.claude
+.env
+npm-debug.log*
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md
+scripts
+start.cmd
+stop.cmd

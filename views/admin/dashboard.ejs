@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-header') %>
+
+<main class="admin-main">
+  <div class="container">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow"><%= fmt.fullDate(today) %></p>
+        <h1 class="page-title">Огляд</h1>
+      </div>
+      <% if (can('screenings.edit')) { %><a href="/admin/screenings/new" class="btn btn-primary btn-sm">Новий сеанс</a><% } %>
+    </header>
+
+    <dl class="kpis">
+      <div><dt>Сеансів сьогодні</dt><dd><%= stats.screenings %></dd></div>
+      <div><dt>Продано квитків</dt><dd><%= stats.tickets %></dd></div>
+      <div><dt>Заповненість</dt><dd><%= stats.occupancy %>%</dd></div>
+      <div><dt>Оплачено сьогодні</dt><dd><%= fmt.price(stats.revenue) %></dd></div>
+      <div>
+        <dt>Чекають оплати</dt>
+        <dd><a href="/admin/bookings?status=booked"><%= stats.pending %></a></dd>
+      </div>
+    </dl>
+
+    <h2 class="admin-subtitle">Сеанси сьогодні</h2>
+    <%- include('partials/screenings-table', { screenings: screenings }) %>
+  </div>
+</main>
+
+<%- include('../partials/admin-footer') %>
