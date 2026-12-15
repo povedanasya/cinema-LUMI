@@ -186,8 +186,7 @@ function seedDays() {
   const from = parseSeedDate('SEED_FROM');
   const to = parseSeedDate('SEED_TO');
   const first = from && from > today ? from : today;
-  const last = to ?? shift(first, DAYS_AHEAD - 1);
-  if (last < first) throw new Error('SEED_TO має бути не раніше за SEED_FROM і сьогоднішню дату.');
+  const last = to && to >= first ? to : shift(first, DAYS_AHEAD - 1);
 
   const days = [];
   for (let n = -DAYS_BEFORE; n < 0; n++) days.push({ dateStr: toDateString(shift(today, n)), day: n });
